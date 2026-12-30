@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { api, getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client'
 import brandLogo from './assets/o2bizz-mine-data-logo.png'
+import { SidebarMountainGraphic } from './components/IndustrialGraphics'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { MasterDataModal } from './components/MasterDataModal'
 import { AuditTrailPage } from './pages/AuditTrailPage'
@@ -306,6 +307,8 @@ export default function App() {
                 : 'Backend Offline (Start Port 8000)'}
           </div>
         </div>
+
+        <SidebarMountainGraphic />
       </aside>
 
       <div className="main-area">

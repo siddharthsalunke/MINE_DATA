@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, Factory, GitBranch, Receipt, RefreshCw, ShieldCheck, TrendingUp, Truck, Wallet, X } from 'lucide-react'
 import { api } from '../api/client'
+import quarryHeroImg from '../assets/quarry-excavator-hero.jpg'
 import { AlertBanner } from '../components/AlertBanner'
 import { BarChartCard } from '../components/BarChartCard'
-import { QuarryPlantIllustration } from '../components/IndustrialGraphics'
 import { SalesDispatchTrend } from '../components/SalesDispatchTrend'
 import { StockTraceModal } from '../components/StockTraceModal'
 import { formatInr, formatMt, formatNum, todayIso } from '../utils/formatters'
@@ -434,7 +434,11 @@ export function DashboardPage({ onNavigate }) {
           </div>
         </div>
         <div className="hero-banner-art">
-          <QuarryPlantIllustration />
+          <img
+            src={quarryHeroImg}
+            alt="Yellow excavator, mining dumper truck, and stone crusher plant in quarry"
+            className="hero-banner-photo"
+          />
         </div>
       </div>
 

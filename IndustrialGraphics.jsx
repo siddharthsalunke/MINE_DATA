@@ -1,60 +1,71 @@
 export function QuarryPlantIllustration({ className = '' }) {
+  return null
+}
+
+export function SidebarMountainGraphic({ className = '' }) {
   return (
-    <svg
-      viewBox="0 0 360 120"
-      className={className}
-      role="img"
-      aria-label="Quarry, excavator, dump truck, and crusher plant illustration"
-      style={{ width: '320px', maxWidth: '100%', height: 'auto', display: 'block' }}
-    >
-      <defs>
-        <linearGradient id="quarrySky" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#EAF1FF" />
-          <stop offset="100%" stopColor="#DCE8FF" />
-        </linearGradient>
-        <linearGradient id="quarryBlue" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4D8DFF" />
-          <stop offset="100%" stopColor="#3978F6" />
-        </linearGradient>
-      </defs>
+    <div className={`sidebar-mountain-wrap ${className}`} aria-hidden="true">
+      <svg
+        viewBox="0 0 268 72"
+        preserveAspectRatio="none"
+        className="sidebar-mountain-svg"
+      >
+        <defs>
+          <linearGradient id="mtnGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#4D8DFF" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#EAF1FF" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="mtnBack" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4D8DFF" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#3978F6" stopOpacity="0.78" />
+          </linearGradient>
+          <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3978F6" />
+            <stop offset="100%" stopColor="#1E3A66" />
+          </linearGradient>
+          <linearGradient id="mtnFront" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1E3A66" />
+            <stop offset="100%" stopColor="#172B4D" />
+          </linearGradient>
+          <filter id="mtnPeakGlow" x="-10%" y="-20%" width="120%" height="140%">
+            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
 
-      {/* Soft backdrop */}
-      <rect x="4" y="6" width="352" height="108" rx="16" fill="url(#quarrySky)" />
+        {/* Soft electric-blue horizon glow */}
+        <rect x="0" y="0" width="268" height="72" fill="url(#mtnGlow)" />
 
-      {/* Quarry mountain silhouettes */}
-      <path d="M22 96 L74 34 L120 74 L162 28 L224 96 Z" fill="#FFFFFF" stroke="#D3E0F2" strokeWidth="1.5" />
-      <path d="M74 34 L94 64 L76 72 L58 60 Z" fill="#EAF1FF" />
-      <path d="M162 28 L184 58 L164 68 L142 54 Z" fill="#EAF1FF" />
+        {/* Back electric-blue mountain range */}
+        <path
+          d="M0 72 L0 46 L36 22 L72 44 L116 14 L158 42 L202 18 L242 38 L268 28 L268 72 Z"
+          fill="url(#mtnBack)"
+        />
 
-      {/* Crusher plant & conveyor */}
-      <rect x="234" y="48" width="52" height="48" rx="6" fill="#FFFFFF" stroke="#3978F6" strokeWidth="1.8" />
-      <polygon points="230,48 290,48 278,34 242,34" fill="url(#quarryBlue)" />
-      <rect x="246" y="60" width="28" height="14" rx="3" fill="#EAF1FF" />
-      <line x1="200" y1="76" x2="238" y2="54" stroke="#172B4D" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="200" cy="76" r="4" fill="#3978F6" />
-      <circle cx="238" cy="54" r="4" fill="#3978F6" />
+        {/* Glowing electric-blue ridge highlights */}
+        <path
+          d="M36 22 L54 33 M116 14 L138 29 M202 18 L222 29"
+          stroke="#8BB4FF"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          filter="url(#mtnPeakGlow)"
+        />
 
-      {/* Aggregate stockpile */}
-      <path d="M294 96 L316 70 L338 96 Z" fill="url(#quarryBlue)" opacity="0.9" />
-      <path d="M282 96 L298 78 L314 96 Z" fill="#172B4D" opacity="0.85" />
+        {/* Mid layered peaks */}
+        <path
+          d="M0 72 L0 54 L28 36 L64 56 L98 28 L142 54 L182 30 L224 52 L268 38 L268 72 Z"
+          fill="url(#mtnMid)"
+        />
 
-      {/* Dump truck */}
-      <rect x="116" y="70" width="38" height="18" rx="4" fill="url(#quarryBlue)" />
-      <rect x="156" y="74" width="18" height="14" rx="3" fill="#FFFFFF" stroke="#172B4D" strokeWidth="1.6" />
-      <rect x="160" y="77" width="10" height="6" rx="1.5" fill="#EAF1FF" />
-      <circle cx="126" cy="91" r="6" fill="#172B4D" />
-      <circle cx="126" cy="91" r="2.4" fill="#FFFFFF" />
-      <circle cx="164" cy="91" r="6" fill="#172B4D" />
-      <circle cx="164" cy="91" r="2.4" fill="#FFFFFF" />
-
-      {/* Excavator */}
-      <rect x="52" y="78" width="28" height="10" rx="5" fill="#172B4D" />
-      <rect x="58" y="66" width="18" height="12" rx="3" fill="#FFFFFF" stroke="#3978F6" strokeWidth="1.6" />
-      <path d="M76 70 L94 56 L104 68" fill="none" stroke="#3978F6" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M102 68 L108 75 L98 76 Z" fill="#172B4D" />
-
-      {/* Ground line */}
-      <line x1="20" y1="97" x2="340" y2="97" stroke="#C5D6F0" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+        {/* Foreground deep-navy industrial peaks */}
+        <path
+          d="M0 72 L0 60 L44 46 L86 62 L134 40 L176 60 L218 44 L268 56 L268 72 Z"
+          fill="url(#mtnFront)"
+        />
+      </svg>
+    </div>
   )
 }
