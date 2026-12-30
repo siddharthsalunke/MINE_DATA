@@ -22,6 +22,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { api, getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client'
+import brandLogo from './assets/o2bizz-mine-data-logo.png'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { MasterDataModal } from './components/MasterDataModal'
 import { AuditTrailPage } from './pages/AuditTrailPage'
@@ -236,11 +237,25 @@ export default function App() {
 
       <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-badge">
-            <Factory size={20} color="#60a5fa" />
-            <span>02BIZZ</span>
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '10px',
+              padding: '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <img
+              src={brandLogo}
+              alt="O2BIZZ Mine Data"
+              style={{ width: '100%', maxHeight: '76px', objectFit: 'contain', display: 'block' }}
+            />
           </div>
-          <div className="brand-subtitle">Single-Site Quarry &amp; Crusher Management</div>
+          <div className="brand-subtitle" style={{ color: 'var(--text-secondary)', marginTop: '8px', textAlign: 'center' }}>
+            Single-Site Quarry &amp; Crusher Management
+          </div>
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
