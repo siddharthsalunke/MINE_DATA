@@ -289,11 +289,11 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div style={{ fontWeight: 600, color: '#ffffff', marginBottom: '4px' }}>
+          <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
             {user.full_name} ({user.username})
           </div>
           <div style={{ marginBottom: '6px' }}>
-            <span className="badge" style={{ background: 'rgba(96,165,250,0.2)', color: '#e2e8f0' }}>
+            <span className="badge">
               Role: {user.role}
             </span>
           </div>

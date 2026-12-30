@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, GitBranch, RefreshCw, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Factory, GitBranch, Receipt, RefreshCw, ShieldCheck, TrendingUp, Truck, Wallet, X } from 'lucide-react'
 import { api } from '../api/client'
 import { AlertBanner } from '../components/AlertBanner'
 import { BarChartCard } from '../components/BarChartCard'
+import { QuarryPlantIllustration } from '../components/IndustrialGraphics'
 import { SalesDispatchTrend } from '../components/SalesDispatchTrend'
 import { StockTraceModal } from '../components/StockTraceModal'
 import { formatInr, formatMt, formatNum, todayIso } from '../utils/formatters'
@@ -109,25 +110,25 @@ export function DashboardPage({ onNavigate }) {
         {
           label: 'Site Transport Expenses',
           value: period.expenses?.site_transport_inr || 0,
-          color: '#1e4478',
+          color: '#3978F6',
           navKey: 'exp_transport',
         },
         {
           label: 'Production Expenses',
           value: period.expenses?.production_inr || 0,
-          color: '#25579b',
+          color: '#4D8DFF',
           navKey: 'exp_production',
         },
         {
           label: 'Dispatch Expenses',
           value: period.expenses?.dispatch_inr || 0,
-          color: '#475569',
+          color: '#2C4E84',
           navKey: 'exp_dispatch',
         },
         {
           label: 'General Expenses',
           value: period.expenses?.general_inr || 0,
-          color: '#2583FF',
+          color: '#172B4D',
           navKey: 'expenses',
         },
       ]
@@ -420,6 +421,23 @@ export function DashboardPage({ onNavigate }) {
         </div>
       )}
 
+      <div className="hero-banner">
+        <div className="hero-banner-text">
+          <span className="hero-banner-pill">
+            <Factory size={13} /> O2BIZZ Quarry &amp; Crusher Operations
+          </span>
+          <h2 className="hero-banner-title">
+            Site Operations &amp; Financial Overview
+          </h2>
+          <div className="hero-banner-sub">
+            {getPeriodLabel()} &bull; Click any KPI card or chart module below to inspect breakdowns and open records.
+          </div>
+        </div>
+        <div className="hero-banner-art">
+          <QuarryPlantIllustration />
+        </div>
+      </div>
+
       <div className="card">
         <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <div className="tabs">
@@ -447,15 +465,19 @@ export function DashboardPage({ onNavigate }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <label style={{ fontSize: '12.5px', fontWeight: 600 }}>Reference Date:</label>
+            <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>Reference Date:</label>
             <input
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
               style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
+                padding: '7px 10px',
+                borderRadius: '8px',
                 border: '1px solid var(--border-strong)',
+                background: '#FFFFFF',
+                color: 'var(--text-primary)',
+                fontFamily: 'inherit',
+                fontSize: '13px',
               }}
             />
             <button
@@ -482,7 +504,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('inward')}
                 aria-expanded={selectedKpi === 'inward'}
               >
-                <div className="kpi-label">Raw Material Inward</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">Raw Material Inward</div>
+                  <span className="kpi-icon-pill"><Truck size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatMt(period.inward_net_mt)}</div>
                 <div className="kpi-meta">
                   {period.inward_trips} trips ({period.inward_entries} entries)
@@ -498,7 +523,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('production')}
                 aria-expanded={selectedKpi === 'production'}
               >
-                <div className="kpi-label">Crusher Production</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">Crusher Production</div>
+                  <span className="kpi-icon-pill"><Factory size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatMt(period.production_mt)}</div>
                 <div className="kpi-meta">
                   Fed: {formatMt(period.raw_fed_mt)} | Run: {formatNum(period.running_hours)}h | Down: {formatNum(period.downtime_hours)}h
@@ -514,7 +542,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('dispatch')}
                 aria-expanded={selectedKpi === 'dispatch'}
               >
-                <div className="kpi-label">Sales &amp; Dispatch</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">Sales &amp; Dispatch</div>
+                  <span className="kpi-icon-pill"><Receipt size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatInr(period.sales_revenue_inr)}</div>
                 <div className="kpi-meta">
                   Net: {formatMt(period.dispatch_net_mt)} | Billable: {formatMt(period.dispatch_billable_mt)} ({period.dispatch_trips} trips)
@@ -530,7 +561,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('agc_tax')}
                 aria-expanded={selectedKpi === 'agc_tax'}
               >
-                <div className="kpi-label">AGC Tax (Separate)</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">AGC Tax (Separate)</div>
+                  <span className="kpi-icon-pill"><ShieldCheck size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatInr(period.agc_tax_inr)}</div>
                 <div className="kpi-meta">Excluded from Sales Revenue</div>
                 <div className="kpi-card-hint">
@@ -544,7 +578,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('expenses')}
                 aria-expanded={selectedKpi === 'expenses'}
               >
-                <div className="kpi-label">Total Expenses</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">Total Expenses</div>
+                  <span className="kpi-icon-pill"><Wallet size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatInr(period.expenses?.total_expenses_inr)}</div>
                 <div className="kpi-meta">
                   Transport + Production + Dispatch + General
@@ -560,7 +597,10 @@ export function DashboardPage({ onNavigate }) {
                 onClick={() => toggleKpi('margin')}
                 aria-expanded={selectedKpi === 'margin'}
               >
-                <div className="kpi-label">Operating Margin</div>
+                <div className="kpi-head">
+                  <div className="kpi-label">Operating Margin</div>
+                  <span className="kpi-icon-pill"><TrendingUp size={16} /></span>
+                </div>
                 <div className="kpi-value">{formatInr(period.operating_margin_inr)}</div>
                 <div className="kpi-meta">Sales Revenue minus all 4 Expense modules</div>
                 <div className="kpi-card-hint">

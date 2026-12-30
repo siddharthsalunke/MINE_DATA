@@ -37,7 +37,7 @@ export function BarChartCard({ title, items, formatValue, emptyText = 'No record
                     style={{
                       height: '10px',
                       width: '100%',
-                      background: 'var(--bg-page)',
+                      background: 'var(--bg-secondary)',
                       borderRadius: '999px',
                       overflow: 'hidden',
                     }}
@@ -46,7 +46,7 @@ export function BarChartCard({ title, items, formatValue, emptyText = 'No record
                       style={{
                         height: '100%',
                         width: `${pct}%`,
-                        background: item.color || 'var(--navy-700)',
+                        background: item.color || 'var(--accent)',
                         borderRadius: '999px',
                         transition: 'width 0.25s ease',
                       }}

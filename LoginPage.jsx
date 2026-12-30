@@ -69,27 +69,29 @@ export function LoginPage({ onAuthenticated }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '20px',
-        background: 'linear-gradient(135deg, var(--navy-950) 0%, var(--navy-800) 100%)',
+        padding: '24px',
+        background: 'linear-gradient(135deg, #F4F7FF 0%, #EAF1FF 55%, #DCE8FF 100%)',
       }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: '430px', overflow: 'hidden' }}>
+      <div className="card" style={{ width: '100%', maxWidth: '440px', overflow: 'hidden' }}>
         <div
           style={{
-            background: 'var(--navy-900)',
-            color: '#ffffff',
-            padding: '20px 22px',
-            borderBottom: '1px solid rgba(255,255,255,0.1)',
+            background: 'linear-gradient(180deg, #FFFFFF 0%, #F4F7FF 100%)',
+            color: 'var(--text-primary)',
+            padding: '24px 24px 18px',
+            borderBottom: '1px solid var(--border)',
           }}
         >
           <div
             style={{
               background: '#ffffff',
-              borderRadius: '10px',
-              padding: '8px 14px',
+              border: '1px solid var(--border)',
+              borderRadius: '12px',
+              padding: '10px 14px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              boxShadow: '0 2px 10px rgba(23, 43, 77, 0.04)',
             }}
           >
             <img
@@ -98,7 +100,7 @@ export function LoginPage({ onAuthenticated }) {
               style={{ width: '100%', maxHeight: '92px', objectFit: 'contain', display: 'block' }}
             />
           </div>
-          <div className="brand-subtitle" style={{ marginTop: '10px', color: 'var(--text-secondary)', textAlign: 'center' }}>
+          <div className="brand-subtitle" style={{ marginTop: '12px', color: 'var(--text-secondary)', textAlign: 'center', fontSize: '12.5px' }}>
             {needsSetup
               ? 'First-Time Setup: Create Administrator Account'
               : 'Staff Sign In — Quarry & Crusher Management'}
