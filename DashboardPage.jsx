@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Factory, GitBranch, Receipt, RefreshCw, ShieldCheck, TrendingUp, Truck, Wallet, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronRight, Factory, GitBranch, Layers, PackageCheck, Receipt, RefreshCw, ShieldCheck, TrendingUp, Truck, Wallet, X } from 'lucide-react'
 import { api } from '../api/client'
 import quarryHeroImg from '../assets/quarry-excavator-hero.jpg'
 import { AlertBanner } from '../components/AlertBanner'
 import { BarChartCard } from '../components/BarChartCard'
+import { InteractiveBarChart, InteractiveDonutChart, InteractiveTrendChart } from '../components/DashboardCharts'
 import { SalesDispatchTrend } from '../components/SalesDispatchTrend'
 import { StockTraceModal } from '../components/StockTraceModal'
 import { formatInr, formatMt, formatNum, todayIso } from '../utils/formatters'
+
+function shortDayLabel(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+function monthLabel(ym) {
+  const [y, m] = ym.split('-')
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
+}
+
+function calcGrowthPct(current, previous) {
+  const cur = Number(current || 0)
+  const prev = Number(previous || 0)
+  if (prev <= 0) return null
+  return ((cur - prev) / prev) * 100
+}
 
 const KPI_META = {
   inward: { title: 'Raw Material Inward Breakdown' },
@@ -21,6 +38,7 @@ export function DashboardPage({ onNavigate }) {
   const [targetDate, setTargetDate] = useState(todayIso())
   const [periodKey, setPeriodKey] = useState('today')
   const [data, setData] = useState(null)
+  const [dailyRows, setDailyRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [traceTarget, setTraceTarget] = useState(null)
@@ -41,8 +59,12 @@ export function DashboardPage({ onNavigate }) {
     setLoading(true)
     setError('')
     try {
-      const res = await api.getDashboard(dateVal)
+      const [res, daily] = await Promise.all([
+        api.getDashboard(dateVal),
+        api.getDailySummary({ date_to: dateVal }).catch(() => []),
+      ])
       setData(res)
+      setDailyRows(Array.isArray(daily) ? daily : [])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -52,11 +74,14 @@ export function DashboardPage({ onNavigate }) {
 
   useEffect(() => {
     let active = true
-    api
-      .getDashboard(targetDate)
-      .then((res) => {
+    Promise.all([
+      api.getDashboard(targetDate),
+      api.getDailySummary({ date_to: targetDate }).catch(() => []),
+    ])
+      .then(([res, daily]) => {
         if (!active) return
         setData(res)
+        setDailyRows(Array.isArray(daily) ? daily : [])
         setError('')
       })
       .catch((err) => {
@@ -133,6 +158,163 @@ export function DashboardPage({ onNavigate }) {
         },
       ]
     : []
+
+  // ---- BI Analytics Derived Data (100% Real API Data) ----
+  const dailyByDate = new Map(dailyRows.map((r) => [r.date, r]))
+  const endObj = new Date(`${targetDate}T00:00:00Z`)
+  const hasDailyActivity = dailyRows.length > 0
+
+  const trend30 = hasDailyActivity
+    ? Array.from({ length: 30 }, (_, idx) => {
+        const d = new Date(endObj)
+        d.setDate(d.getDate() - (29 - idx))
+        const iso = d.toISOString().slice(0, 10)
+        const r = dailyByDate.get(iso)
+        const inwardMt = Number(r?.inward_net_mt || 0)
+        const fedMt = Number(r?.raw_fed_mt || 0)
+        const prodMt = Number(r?.production_mt || 0)
+        const dispMt = Number(r?.dispatch_net_mt || 0)
+        const rev = Number(r?.sales_revenue_inr || 0)
+        const exp = Number(r?.expenses?.total_expenses_inr || 0)
+        return {
+          date: iso,
+          label: shortDayLabel(iso),
+          fullLabel: `${shortDayLabel(iso)} (${iso})`,
+          inward_net_mt: inwardMt,
+          production_mt: prodMt,
+          dispatch_net_mt: dispMt,
+          raw_delta_mt: Number((inwardMt - fedMt).toFixed(3)),
+          fin_delta_mt: Number((prodMt - dispMt).toFixed(3)),
+          sales_revenue_inr: rev,
+          module_expenses_inr: exp,
+          margin_inr: Number((rev - exp).toFixed(2)),
+        }
+      })
+    : []
+
+  const monthlyMap = new Map()
+  dailyRows.forEach((r) => {
+    const ym = (r.date || '').slice(0, 7)
+    if (!ym) return
+    const cur = monthlyMap.get(ym) || { ym, inward_net_mt: 0, production_mt: 0, dispatch_net_mt: 0, sales_revenue_inr: 0 }
+    cur.inward_net_mt += Number(r.inward_net_mt || 0)
+    cur.production_mt += Number(r.production_mt || 0)
+    cur.dispatch_net_mt += Number(r.dispatch_net_mt || 0)
+    cur.sales_revenue_inr += Number(r.sales_revenue_inr || 0)
+    monthlyMap.set(ym, cur)
+  })
+  const monthlySeries = Array.from(monthlyMap.values())
+    .sort((a, b) => a.ym.localeCompare(b.ym))
+    .slice(-6)
+    .map((m) => ({
+      ...m,
+      label: monthLabel(m.ym),
+      fullLabel: m.ym,
+      inward_net_mt: Number(m.inward_net_mt.toFixed(3)),
+      production_mt: Number(m.production_mt.toFixed(3)),
+      dispatch_net_mt: Number(m.dispatch_net_mt.toFixed(3)),
+      sales_revenue_inr: Number(m.sales_revenue_inr.toFixed(2)),
+    }))
+
+  const prevDayRow = dailyRows.find((r) => r.date < targetDate) || null
+  const prodGrowth = calcGrowthPct(data?.today?.production_mt, prevDayRow?.production_mt)
+  const salesGrowth = calcGrowthPct(data?.today?.sales_revenue_inr, prevDayRow?.sales_revenue_inr)
+  const recoveryPct =
+    period && Number(period.raw_fed_mt || 0) > 0
+      ? (Number(period.production_mt || 0) / Number(period.raw_fed_mt || 1)) * 100
+      : null
+  const crusherTph =
+    period && Number(period.running_hours || 0) > 0
+      ? Number(period.production_mt || 0) / Number(period.running_hours || 1)
+      : null
+  const marginPct =
+    period && Number(period.sales_revenue_inr || 0) > 0
+      ? (Number(period.operating_margin_inr || 0) / Number(period.sales_revenue_inr || 1)) * 100
+      : null
+
+  const periodCompareData = data
+    ? [
+        {
+          label: 'Selected Day',
+          inward_net_mt: Number(data.today?.inward_net_mt || 0),
+          production_mt: Number(data.today?.production_mt || 0),
+          dispatch_billable_mt: Number(data.today?.dispatch_billable_mt || 0),
+          dispatch_net_mt: Number(data.today?.dispatch_net_mt || 0),
+          dispatch_excess_mt: Number(data.today?.dispatch_excess_mt || 0),
+          sales_revenue_inr: Number(data.today?.sales_revenue_inr || 0),
+          total_expenses_inr: Number(data.today?.expenses?.total_expenses_inr || 0),
+          operating_margin_inr: Number(data.today?.operating_margin_inr || 0),
+        },
+        {
+          label: 'Month to Date',
+          inward_net_mt: Number(data.month_to_date?.inward_net_mt || 0),
+          production_mt: Number(data.month_to_date?.production_mt || 0),
+          dispatch_billable_mt: Number(data.month_to_date?.dispatch_billable_mt || 0),
+          dispatch_net_mt: Number(data.month_to_date?.dispatch_net_mt || 0),
+          dispatch_excess_mt: Number(data.month_to_date?.dispatch_excess_mt || 0),
+          sales_revenue_inr: Number(data.month_to_date?.sales_revenue_inr || 0),
+          total_expenses_inr: Number(data.month_to_date?.expenses?.total_expenses_inr || 0),
+          operating_margin_inr: Number(data.month_to_date?.operating_margin_inr || 0),
+        },
+        {
+          label: 'All Time',
+          inward_net_mt: Number(data.overall?.inward_net_mt || 0),
+          production_mt: Number(data.overall?.production_mt || 0),
+          dispatch_billable_mt: Number(data.overall?.dispatch_billable_mt || 0),
+          dispatch_net_mt: Number(data.overall?.dispatch_net_mt || 0),
+          dispatch_excess_mt: Number(data.overall?.dispatch_excess_mt || 0),
+          sales_revenue_inr: Number(data.overall?.sales_revenue_inr || 0),
+          total_expenses_inr: Number(data.overall?.expenses?.total_expenses_inr || 0),
+          operating_margin_inr: Number(data.overall?.operating_margin_inr || 0),
+        },
+      ]
+    : []
+
+  const crusherTotals = new Map()
+  ;(stock?.by_crusher || []).forEach((c) => {
+    const name = c.crusher_unit || 'Main Crusher'
+    crusherTotals.set(name, (crusherTotals.get(name) || 0) + Number(c.produced_mt || 0))
+  })
+  const crusherBarData = Array.from(crusherTotals.entries()).map(([name, qty]) => ({
+    label: name,
+    produced_mt: Number(qty.toFixed(3)),
+  }))
+
+  const stockGradeDonut = (stock?.grades || []).map((g) => ({
+    label: g.product_grade,
+    value: Number(g.available_stock_mt || 0),
+  }))
+
+  const stockLocationMap = new Map()
+  ;(stock?.raw_material?.by_location || []).forEach((l) => {
+    const cur = stockLocationMap.get(l.stock_location) || { label: l.stock_location, raw_mt: 0, finished_mt: 0 }
+    cur.raw_mt += Number(l.raw_stock_mt || 0)
+    stockLocationMap.set(l.stock_location, cur)
+  })
+  ;(stock?.by_location || []).forEach((l) => {
+    const cur = stockLocationMap.get(l.stock_location) || { label: l.stock_location, raw_mt: 0, finished_mt: 0 }
+    cur.finished_mt += Number(l.available_stock_mt || 0)
+    stockLocationMap.set(l.stock_location, cur)
+  })
+  const stockLocationBars = Array.from(stockLocationMap.values())
+
+  const stockInOutBars = stock
+    ? [
+        {
+          label: 'Raw Boulders',
+          inward_mt: Number(stock.raw_material?.raw_inward_mt || 0),
+          outward_mt: Number(stock.raw_material?.raw_fed_mt || 0),
+        },
+        {
+          label: 'Finished Aggregates',
+          inward_mt: Number(stock.total_produced_mt || 0),
+          outward_mt: Number(stock.total_dispatched_net_mt || 0),
+        },
+      ]
+    : []
+
+  const totalRawStock = Number(stock?.raw_material?.raw_stock_mt || 0)
+  const totalFinishedStock = Number(stock?.total_available_stock_mt || 0)
 
   function renderBreakdownBody() {
     if (!period || !selectedKpi) return null
@@ -661,25 +843,298 @@ export function DashboardPage({ onNavigate }) {
               </div>
             )}
 
-            <div className="grid-2">
+            {/* E. Performance Statistics */}
+            <section className="bi-section">
+              <div className="bi-section-header">
+                <h3 className="bi-section-title">
+                  <TrendingUp size={17} color="var(--accent)" /> Performance Statistics
+                </h3>
+                <span className="bi-section-sub">{getPeriodLabel()}</span>
+              </div>
+              <div className="stat-grid">
+                <div className="stat-card">
+                  <div className="stat-card-label">Production Growth (Day)</div>
+                  <div className="stat-card-value">{formatMt(data?.today?.production_mt)}</div>
+                  {prodGrowth === null ? (
+                    <span className="stat-delta neutral">No prior day baseline</span>
+                  ) : (
+                    <span className={`stat-delta ${prodGrowth >= 0 ? 'pos' : 'neg'}`}>
+                      {prodGrowth >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                      {prodGrowth >= 0 ? '+' : ''}{prodGrowth.toFixed(1)}% vs {prevDayRow?.date}
+                    </span>
+                  )}
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-card-label">Sales Growth (Day)</div>
+                  <div className="stat-card-value">{formatInr(data?.today?.sales_revenue_inr)}</div>
+                  {salesGrowth === null ? (
+                    <span className="stat-delta neutral">No prior day baseline</span>
+                  ) : (
+                    <span className={`stat-delta ${salesGrowth >= 0 ? 'pos' : 'neg'}`}>
+                      {salesGrowth >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                      {salesGrowth >= 0 ? '+' : ''}{salesGrowth.toFixed(1)}% vs {prevDayRow?.date}
+                    </span>
+                  )}
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-card-label">Stock Availability</div>
+                  <div className="stat-card-value">{formatMt(totalRawStock + totalFinishedStock)}</div>
+                  <span className="stat-delta neutral">
+                    Raw: {formatMt(totalRawStock)} | Fin: {formatMt(totalFinishedStock)}
+                  </span>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-card-label">Total Operating Expenses</div>
+                  <div className="stat-card-value">{formatInr(period.expenses?.total_expenses_inr)}</div>
+                  <span className="stat-delta neutral">All 4 Expense modules</span>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-card-label">Crusher Efficiency</div>
+                  <div className="stat-card-value">
+                    {recoveryPct === null ? 'N/A' : `${recoveryPct.toFixed(1)}%`}
+                  </div>
+                  <span className="stat-delta neutral">
+                    {crusherTph === null ? 'No running hours logged' : `${crusherTph.toFixed(2)} MT/hr avg output`}
+                  </span>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-card-label">Business Performance</div>
+                  <div className="stat-card-value">{formatInr(period.operating_margin_inr)}</div>
+                  {marginPct === null ? (
+                    <span className="stat-delta neutral">No sales revenue in period</span>
+                  ) : (
+                    <span className={`stat-delta ${marginPct >= 0 ? 'pos' : 'neg'}`}>
+                      {marginPct >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                      {marginPct.toFixed(1)}% operating margin
+                    </span>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* A. Production Analytics */}
+            <section className="bi-section">
+              <div className="bi-section-header">
+                <h3 className="bi-section-title">
+                  <Factory size={17} color="var(--accent)" /> Production Analytics
+                </h3>
+                <span className="bi-section-sub">Inward boulders, crusher output &amp; grade breakdown</span>
+              </div>
+
+              <div className="grid-2">
+                <InteractiveTrendChart
+                  title="Daily Production & Inward Trend (30 Days)"
+                  subtitle="Crusher output vs raw material inward"
+                  badge={`Through ${shortDayLabel(targetDate)}`}
+                  data={trend30}
+                  unit="MT"
+                  series={[
+                    { key: 'production_mt', label: 'Crusher Production (MT)', color: '#3978F6', unit: 'MT' },
+                    { key: 'inward_net_mt', label: 'Raw Material Inward (MT)', color: '#172B4D', unit: 'MT' },
+                  ]}
+                />
+
+                <InteractiveBarChart
+                  title="Mined vs Crushed Material (Period Comparison)"
+                  subtitle="Raw Material Inward vs Crusher Production"
+                  data={periodCompareData}
+                  unit="MT"
+                  series={[
+                    { key: 'inward_net_mt', label: 'Raw Inward (MT)', color: '#172B4D', unit: 'MT' },
+                    { key: 'production_mt', label: 'Crushed Output (MT)', color: '#3978F6', unit: 'MT' },
+                  ]}
+                />
+              </div>
+
+              <div className="grid-2">
+                <InteractiveBarChart
+                  title="Monthly Production & Inward Comparison"
+                  subtitle="Aggregated from daily records"
+                  data={monthlySeries}
+                  unit="MT"
+                  series={[
+                    { key: 'inward_net_mt', label: 'Raw Inward (MT)', color: '#172B4D', unit: 'MT' },
+                    { key: 'production_mt', label: 'Crushed Output (MT)', color: '#3978F6', unit: 'MT' },
+                  ]}
+                  emptyText="No monthly production records available yet."
+                />
+
+                <InteractiveBarChart
+                  title="Crusher-wise Production Statistics (All Time)"
+                  subtitle="Cumulative output by crusher unit"
+                  data={crusherBarData}
+                  unit="MT"
+                  series={[
+                    { key: 'produced_mt', label: 'Produced (MT)', color: '#4D8DFF', unit: 'MT' },
+                  ]}
+                  emptyText="No crusher unit production recorded yet."
+                />
+              </div>
+
               <BarChartCard
-                title="Production by Product Grade (MT)"
+                title={`Production by Product Grade (MT) — ${getPeriodLabel()}`}
                 items={productionBars}
                 formatValue={(v) => formatMt(v)}
                 emptyText="No production entries recorded for this period."
               />
+            </section>
 
-              <BarChartCard
-                title="Expense Breakdown by Module (INR)"
-                items={expenseBars}
-                formatValue={(v) => formatInr(v)}
-                onItemClick={(item) => {
-                  if (item.navKey) navigateWithRange(item.navKey)
-                }}
-              />
-            </div>
+            {/* B. Sales & Dispatch Analytics */}
+            <section className="bi-section">
+              <div className="bi-section-header">
+                <h3 className="bi-section-title">
+                  <BarChart3 size={17} color="var(--accent)" /> Sales &amp; Dispatch Analytics
+                </h3>
+                <span className="bi-section-sub">Revenue, billable vs net weight &amp; monthly sales</span>
+              </div>
 
-            <SalesDispatchTrend targetDate={targetDate} />
+              <SalesDispatchTrend targetDate={targetDate} />
+
+              <div className="grid-2">
+                <InteractiveBarChart
+                  title="Billable vs Net & Excess Dispatch (MT)"
+                  subtitle="Selected Day, Month to Date & All Time"
+                  data={periodCompareData}
+                  unit="MT"
+                  series={[
+                    { key: 'dispatch_billable_mt', label: 'Billable (MT)', color: '#3978F6', unit: 'MT' },
+                    { key: 'dispatch_net_mt', label: 'Net Dispatched (MT)', color: '#172B4D', unit: 'MT' },
+                    { key: 'dispatch_excess_mt', label: 'Excess / Non-Permitted (MT)', color: '#94A3B8', unit: 'MT' },
+                  ]}
+                />
+
+                <InteractiveBarChart
+                  title="Monthly Sales Performance (INR)"
+                  subtitle="Sales revenue (AGC tax excluded)"
+                  data={monthlySeries}
+                  unit="INR"
+                  series={[
+                    { key: 'sales_revenue_inr', label: 'Sales Revenue (INR)', color: '#3978F6', unit: 'INR' },
+                  ]}
+                  emptyText="No monthly sales records available yet."
+                />
+              </div>
+            </section>
+
+            {/* C. Stock Analytics */}
+            <section className="bi-section">
+              <div className="bi-section-header">
+                <h3 className="bi-section-title">
+                  <PackageCheck size={17} color="var(--accent)" /> Stock Analytics
+                </h3>
+                <span className="bi-section-sub">Grade distribution, location balance &amp; stock movement</span>
+              </div>
+
+              <div className="grid-2">
+                <InteractiveDonutChart
+                  title="Finished Stock Distribution by Grade (MT)"
+                  subtitle="Current available stock by product grade"
+                  items={stockGradeDonut}
+                  unit="MT"
+                  onItemClick={() => onNavigate('stock')}
+                  emptyText="No finished stock available yet."
+                />
+
+                <InteractiveBarChart
+                  title="Stock Distribution by Location (MT)"
+                  subtitle="Raw boulders vs finished aggregates"
+                  data={stockLocationBars}
+                  unit="MT"
+                  series={[
+                    { key: 'raw_mt', label: 'Raw Stock (MT)', color: '#172B4D', unit: 'MT' },
+                    { key: 'finished_mt', label: 'Finished Stock (MT)', color: '#3978F6', unit: 'MT' },
+                  ]}
+                  emptyText="No stock locations recorded yet."
+                />
+              </div>
+
+              <div className="grid-2">
+                <InteractiveBarChart
+                  title="Stock Inward vs Outward (All Time)"
+                  subtitle="Raw inward vs fed & Produced vs dispatched"
+                  data={stockInOutBars}
+                  unit="MT"
+                  series={[
+                    { key: 'inward_mt', label: 'Inward / Produced (MT)', color: '#3978F6', unit: 'MT' },
+                    { key: 'outward_mt', label: 'Fed / Dispatched (MT)', color: '#172B4D', unit: 'MT' },
+                  ]}
+                />
+
+                <InteractiveTrendChart
+                  title="Stock Movement Trend (30 Days)"
+                  subtitle="Net daily change (Inward − Fed, Produced − Dispatched)"
+                  data={trend30}
+                  unit="MT"
+                  series={[
+                    { key: 'fin_delta_mt', label: 'Finished Net Change (MT)', color: '#3978F6', unit: 'MT' },
+                    { key: 'raw_delta_mt', label: 'Raw Net Change (MT)', color: '#172B4D', unit: 'MT' },
+                  ]}
+                />
+              </div>
+            </section>
+
+            {/* D. Financial Analytics */}
+            <section className="bi-section">
+              <div className="bi-section-header">
+                <h3 className="bi-section-title">
+                  <Layers size={17} color="var(--accent)" /> Financial Analytics
+                </h3>
+                <span className="bi-section-sub">All 4 expense modules, revenue &amp; operating margin</span>
+              </div>
+
+              <div className="grid-2">
+                <BarChartCard
+                  title="Expense Breakdown by Module (INR)"
+                  items={expenseBars}
+                  formatValue={(v) => formatInr(v)}
+                  onItemClick={(item) => {
+                    if (item.navKey) navigateWithRange(item.navKey)
+                  }}
+                />
+
+                <InteractiveDonutChart
+                  title="Expense Share by Module (INR)"
+                  subtitle={`${getPeriodLabel()} • Click any slice to open module`}
+                  items={expenseBars}
+                  unit="INR"
+                  onItemClick={(item) => {
+                    if (item.navKey) navigateWithRange(item.navKey)
+                  }}
+                  emptyText="No expenses recorded for this period."
+                />
+              </div>
+
+              <div className="grid-2">
+                <InteractiveBarChart
+                  title="Revenue vs Total Expenses vs Margin (INR)"
+                  subtitle="Selected Day, Month to Date & All Time"
+                  data={periodCompareData}
+                  unit="INR"
+                  series={[
+                    { key: 'sales_revenue_inr', label: 'Sales Revenue', color: '#3978F6', unit: 'INR' },
+                    { key: 'total_expenses_inr', label: 'Total Expenses (All 4)', color: '#172B4D', unit: 'INR' },
+                    { key: 'operating_margin_inr', label: 'Operating Margin', color: '#10B981', unit: 'INR' },
+                  ]}
+                />
+
+                <InteractiveTrendChart
+                  title="Financial Trend (30 Days)"
+                  subtitle="Daily sales revenue vs module expenses"
+                  data={trend30}
+                  unit="INR"
+                  series={[
+                    { key: 'sales_revenue_inr', label: 'Sales Revenue (INR)', color: '#3978F6', unit: 'INR' },
+                    { key: 'module_expenses_inr', label: 'Module Expenses (INR)', color: '#172B4D', unit: 'INR' },
+                    { key: 'margin_inr', label: 'Daily Net (INR)', color: '#10B981', unit: 'INR' },
+                  ]}
+                />
+              </div>
+            </section>
 
             <div className="card">
               <div className="card-header">

@@ -27,6 +27,8 @@ export function SalesDispatchTrend({ targetDate }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [hoverIdx, setHoverIdx] = useState(null)
+  const [tipPos, setTipPos] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     let active = true
@@ -94,7 +96,11 @@ export function SalesDispatchTrend({ targetDate }) {
               </span>
             </div>
 
-            <div style={{ width: '100%', overflowX: 'auto', background: '#FFFFFF', borderRadius: 10 }}>
+            <div
+              className="bi-chart-wrap"
+              style={{ width: '100%', overflowX: 'auto', background: '#FFFFFF', borderRadius: 10 }}
+              onMouseLeave={() => setHoverIdx(null)}
+            >
               <svg
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 role="img"
@@ -149,34 +155,59 @@ export function SalesDispatchTrend({ targetDate }) {
                   strokeLinecap="round"
                 />
 
-                {points.map((point, index) => (
-                  point.dispatch || point.revenue ? (
-                    <g key={point.date}>
-                      {point.dispatch > 0 && (
-                        <circle
-                          cx={x(index)}
-                          cy={y(point.dispatch, maxDispatch)}
-                          r="3.5"
-                          fill="#172B4D"
-                        >
-                          <title>{`${point.date}: ${formatMt(point.dispatch)} dispatched`}</title>
-                        </circle>
-                      )}
+                {hoverIdx !== null && points[hoverIdx] && (
+                  <line
+                    x1={x(hoverIdx)}
+                    y1={PLOT.top}
+                    x2={x(hoverIdx)}
+                    y2={PLOT.bottom}
+                    stroke="#3978F6"
+                    strokeDasharray="3 3"
+                    opacity="0.55"
+                  />
+                )}
 
-                      {point.revenue > 0 && (
-                        <circle
-                          cx={x(index)}
-                          cy={y(point.revenue, maxRevenue)}
-                          r="4.5"
-                          fill="#3978F6"
-                          stroke="#FFFFFF"
-                          strokeWidth="1.5"
-                        >
-                          <title>{`${point.date}: ${formatInr(point.revenue)} sales revenue`}</title>
-                        </circle>
-                      )}
-                    </g>
-                  ) : null
+                {points.map((point, index) => (
+                  <g key={point.date}>
+                    {point.dispatch > 0 && (
+                      <circle
+                        cx={x(index)}
+                        cy={y(point.dispatch, maxDispatch)}
+                        r={hoverIdx === index ? 5.5 : 3.5}
+                        fill="#172B4D"
+                      />
+                    )}
+
+                    {point.revenue > 0 && (
+                      <circle
+                        cx={x(index)}
+                        cy={y(point.revenue, maxRevenue)}
+                        r={hoverIdx === index ? 6 : 4.5}
+                        fill="#3978F6"
+                        stroke="#FFFFFF"
+                        strokeWidth="1.5"
+                      />
+                    )}
+
+                    <rect
+                      x={x(index) - 12}
+                      y={PLOT.top}
+                      width={24}
+                      height={PLOT.bottom - PLOT.top}
+                      fill="transparent"
+                      style={{ cursor: 'pointer' }}
+                      onMouseMove={(e) => {
+                        const rect = e.currentTarget.closest('.bi-chart-wrap')?.getBoundingClientRect()
+                        if (rect) {
+                          setTipPos({
+                            x: Math.min(Math.max(12, e.clientX - rect.left + 12), Math.max(12, rect.width - 210)),
+                            y: Math.max(8, e.clientY - rect.top - 16),
+                          })
+                        }
+                        setHoverIdx(index)
+                      }}
+                    />
+                  </g>
                 ))}
 
                 {tickIndexes.map((index) => (
@@ -196,6 +227,21 @@ export function SalesDispatchTrend({ targetDate }) {
                   Date
                 </text>
               </svg>
+              {hoverIdx !== null && points[hoverIdx] && (
+                <div className="bi-tooltip" style={{ left: tipPos.x, top: tipPos.y }}>
+                  <div className="bi-tooltip-title">{shortDate(points[hoverIdx].date)} ({points[hoverIdx].date})</div>
+                  <div className="bi-tooltip-row">
+                    <span className="ai-legend-dot" style={{ background: '#3978F6' }} />
+                    <span>Sales Revenue</span>
+                    <strong className="tabular">{formatInr(points[hoverIdx].revenue)}</strong>
+                  </div>
+                  <div className="bi-tooltip-row">
+                    <span className="ai-legend-dot" style={{ background: '#172B4D' }} />
+                    <span>Net Dispatch</span>
+                    <strong className="tabular">{formatMt(points[hoverIdx].dispatch)}</strong>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, color: 'var(--text-secondary)', fontSize: 12 }}>

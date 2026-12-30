@@ -889,9 +889,10 @@ button.kpi-card.active {
   }
 }
 
-/* Polished Enterprise Micro-Interactions (200-260ms, White Border Highlight & Glow) */
+/* Polished Enterprise Micro-Interactions (220-260ms, White Border Highlight & Glow) */
 .card,
 .kpi-card,
+.stat-card,
 .modal-panel,
 .btn,
 .nav-item,
@@ -899,29 +900,184 @@ button.kpi-card.active {
 .calc-strip,
 .filter-bar,
 .hero-banner,
-.bar-chart-row-btn {
+.bar-chart-row-btn,
+.ai-pie-legend-row {
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    background-color 220ms ease,
-    color 220ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    border-top-color 240ms ease,
+    background-color 240ms ease,
+    color 240ms ease;
 }
 
 .card:hover,
 .kpi-card:hover,
-.hero-banner:hover {
-  transform: translateY(-2px) scale(1.008);
-  border-color: #FFFFFF;
-  border-top-color: #FFFFFF;
+.stat-card:hover,
+.hero-banner:hover,
+.calc-strip:hover,
+.filter-bar:hover,
+.modal-panel:hover {
+  transform: translateY(-2px) scale(1.01);
+  border-color: #FFFFFF !important;
+  border-top-color: #FFFFFF !important;
   box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.92),
-    0 12px 28px rgba(57, 120, 246, 0.11);
+    0 0 0 2px #FFFFFF,
+    0 0 0 4px rgba(57, 120, 246, 0.28),
+    0 14px 30px rgba(57, 120, 246, 0.14);
+  position: relative;
+  z-index: 2;
 }
 
-.btn:hover:not(:disabled),
+.nav-item:hover {
+  background: var(--bg-page);
+  color: var(--accent);
+  border-color: #FFFFFF !important;
+  box-shadow:
+    0 0 0 1.5px #FFFFFF,
+    0 0 0 3px rgba(57, 120, 246, 0.22),
+    0 6px 16px rgba(57, 120, 246, 0.1);
+  transform: translateX(2px) scale(1.01);
+}
+
 .tab-btn:hover {
+  color: var(--accent);
+  border-color: #FFFFFF !important;
+  box-shadow:
+    0 0 0 1.5px #FFFFFF,
+    0 0 0 3px rgba(57, 120, 246, 0.2);
   transform: translateY(-1px);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.01);
+  border-color: #FFFFFF !important;
+  box-shadow:
+    0 0 0 1.5px #FFFFFF,
+    0 0 0 3px rgba(57, 120, 246, 0.22),
+    0 6px 16px rgba(57, 120, 246, 0.14);
+}
+
+/* BI Dashboard Sections & Performance Stat Cards */
+.bi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bi-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bi-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bi-section-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.stat-card-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-delta.pos {
+  color: #059669;
+}
+
+.stat-delta.neg {
+  color: #DC2626;
+}
+
+.stat-delta.neutral {
+  color: var(--text-secondary);
+}
+
+.bi-chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.bi-tooltip {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  min-width: 170px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 8px 11px;
+  box-shadow: 0 10px 26px rgba(23, 43, 77, 0.14);
+  font-size: 12px;
+}
+
+.bi-tooltip-title {
+  font-weight: 700;
+  color: var(--text-primary);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bi-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.bi-tooltip-row strong {
+  margin-left: auto;
+  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
