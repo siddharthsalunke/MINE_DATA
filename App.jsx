@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Archive,
+  Banknote,
   BarChart3,
   Database,
   Factory,
@@ -38,6 +39,7 @@ import { LoginPage } from './pages/LoginPage'
 import { MyRecordsPage } from './pages/MyRecordsPage'
 import { ProductionPage } from './pages/ProductionPage'
 import { ReportsAnalyticsPage } from './pages/ReportsAnalyticsPage'
+import { SalaryPage } from './pages/SalaryPage'
 import { AiAnalyticsPage } from './pages/AiAnalyticsPage'
 import { StaffUsersPage } from './pages/StaffUsersPage'
 import { WorkSessionsPage } from './pages/WorkSessionsPage'
@@ -53,6 +55,7 @@ const NAV_ITEMS = [
   { key: 'exp_transport', label: 'Site Transport Expenses', section: 'Expenses', icon: Fuel },
   { key: 'exp_production', label: 'Production Expenses', section: 'Expenses', icon: Wrench },
   { key: 'exp_dispatch', label: 'Dispatch Expenses', section: 'Expenses', icon: Receipt },
+  { key: 'salary', label: 'Salary Management', section: 'Expenses', icon: Banknote },
   { key: 'records', label: 'My Records', section: 'Data & Analytics', icon: FolderSearch },
   { key: 'reports', label: 'Reports & Analytics', section: 'Data & Analytics', icon: BarChart3 },
   { key: 'ai_analytics', label: 'AI Analytics', section: 'Data & Analytics', icon: Sparkles },
@@ -72,6 +75,7 @@ const PAGE_DESCRIPTIONS = {
   exp_transport: 'Diesel, repairs, and site transport expenses (INR)',
   exp_production: 'Electricity, crusher spares, and production expenses (INR)',
   exp_dispatch: 'Weighbridge, permit, and dispatch expenses (INR)',
+  salary: 'Office Staff biometric Excel attendance & Labour daily hajeri salary management',
   records: 'Search and filter across all local CSV registers with entered-by & entry time',
   reports: 'Crusher efficiency, daily summary, customer sales & vehicle summary',
   ai_analytics: 'Automatic AI-generated charts, natural-language chart builder & business insights',
@@ -457,6 +461,7 @@ export default function App() {
               initialFilters={navState?.key === 'exp_dispatch' ? navState.filters : null}
             />
           )}
+          {activeKey === 'salary' && <SalaryPage />}
           {activeKey === 'records' && <MyRecordsPage />}
           {activeKey === 'reports' && (
             <ReportsAnalyticsPage
