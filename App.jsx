@@ -216,7 +216,7 @@ export default function App() {
   }, [user])
 
   useEffect(() => {
-    const minTimer = window.setTimeout(() => setMinSplashDone(true), 1350)
+    const minTimer = window.setTimeout(() => setMinSplashDone(true), 2200)
     const safetyTimer = window.setTimeout(() => {
       setMinSplashDone(true)
       setInitialDataReady(true)

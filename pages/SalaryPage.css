@@ -419,3 +419,232 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Graphical Dashboard Grid & Interactive Charts */
+.salary-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sal-sub {
+  font-size: 11.5px;
+  color: #94A3B8;
+  margin-top: 2px;
+}
+
+.sal-empty {
+  text-align: center;
+  color: #94A3B8;
+  padding: 28px 12px;
+  font-size: 13px;
+}
+
+.sal-chart-wrap {
+  position: relative;
+}
+
+.sal-tooltip {
+  position: absolute;
+  z-index: 40;
+  min-width: 175px;
+  background: rgba(6, 14, 31, 0.96);
+  border: 1px solid rgba(96, 165, 250, 0.6);
+  border-radius: 10px;
+  padding: 9px 11px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.sal-tooltip-title {
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: 5px;
+  border-bottom: 1px solid rgba(77, 141, 255, 0.22);
+  padding-bottom: 4px;
+}
+
+.sal-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #CBD5E1;
+  margin-top: 3px;
+}
+
+.sal-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sal-donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.sal-legend-list {
+  flex: 1;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sal-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #E2E8F0;
+}
+
+.sal-legend-name {
+  flex: 1;
+}
+
+.sal-legend-val {
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.sal-inline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #CBD5E1;
+}
+
+.sal-inline-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 8-Hour Working Progress Bars */
+.sal-hours-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sal-hours-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sal-hours-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sal-hours-name {
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.sal-hours-stat {
+  color: #CBD5E1;
+  font-size: 12px;
+}
+
+.sal-hours-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(7, 17, 36, 0.85);
+  border: 1px solid rgba(77, 141, 255, 0.25);
+  overflow: hidden;
+  display: flex;
+}
+
+.sal-hours-fill {
+  height: 100%;
+  transition: width 260ms ease;
+}
+
+.sal-hours-ot {
+  height: 100%;
+  background: #10B981;
+  transition: width 260ms ease;
+}
+
+/* Graphical Attendance Calendar */
+.sal-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sal-cal-cell {
+  border-radius: 8px;
+  padding: 7px 6px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(77, 141, 255, 0.18);
+  background: rgba(7, 17, 36, 0.72);
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.sal-cal-cell:hover {
+  border-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.sal-cal-cell.present {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.sal-cal-cell.half,
+.sal-cal-cell.mixed {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.sal-cal-cell.absent {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.sal-cal-cell.has-ot {
+  box-shadow: inset 0 0 0 1.5px #38BDF8;
+}
+
+.sal-cal-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: #E2E8F0;
+}
+
+.sal-cal-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+@media (max-width: 960px) {
+  .salary-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .sal-cal-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

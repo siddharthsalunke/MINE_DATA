@@ -18,6 +18,14 @@ import {
 } from 'lucide-react'
 import { api } from '../api/client'
 import { AlertBanner } from '../components/AlertBanner'
+import {
+  GraphicalAttendanceCalendar,
+  LabourStackedBarChart,
+  MonthlyTrendLineChart,
+  SalaryDonutChart,
+  SalaryOverviewBarChart,
+  WorkingHoursProgressCard,
+} from '../components/SalaryCharts'
 import './SalaryPage.css'
 
 const TABS = [
@@ -380,10 +388,47 @@ export function SalaryPage() {
 
   const kpis = dashboard?.kpis || {}
   const trendData = dashboard?.daily_labour_trend || []
-  const maxTrendVal = Math.max(
-    1,
-    ...trendData.map((d) => Math.max(Number(d.labour_earned || 0), Number(d.labour_paid || 0)))
-  )
+  const attBreak = dashboard?.office_attendance_breakdown || {}
+  const empHours = dashboard?.employee_working_hours || []
+  const officeComp = dashboard?.office_salary_comparison || []
+  const labourStacked = dashboard?.labour_payment_stacked || []
+  const calendarDays = dashboard?.attendance_calendar || []
+  const monthlyTrends = dashboard?.monthly_trends || []
+
+  const attendanceDonutItems = [
+    { label: 'Present Days', value: attBreak.present_days || 0, color: '#10B981' },
+    { label: 'Half Days', value: attBreak.half_days || 0, color: '#F59E0B' },
+    { label: 'Absent Days', value: attBreak.absent_days || 0, color: '#EF4444' },
+    { label: 'Overtime Days', value: attBreak.overtime_days || 0, color: '#38BDF8' },
+  ]
+
+  const categorySplitItems = [
+    { label: 'Office Staff Salary', value: kpis.total_monthly_salary_inr || 0, color: '#3978F6' },
+    { label: 'Labour Wages', value: kpis.total_labour_wages_inr || 0, color: '#10B981' },
+  ]
+
+  const salaryOverviewData =
+    officeComp.length > 0
+      ? officeComp.map((c) => ({
+          label: c.employee_name,
+          payable_inr: c.payable_inr,
+          paid_inr: c.paid_inr,
+          pending_inr: c.pending_inr,
+        }))
+      : [
+          {
+            label: 'Office Staff',
+            payable_inr: kpis.total_monthly_salary_inr || 0,
+            paid_inr: dashboard?.office_summary?.total_paid_inr || 0,
+            pending_inr: dashboard?.office_summary?.total_pending_inr || 0,
+          },
+          {
+            label: 'Labourers',
+            payable_inr: kpis.total_labour_wages_inr || 0,
+            paid_inr: dashboard?.labour_summary?.total_paid_inr || 0,
+            pending_inr: dashboard?.labour_summary?.total_pending_inr || 0,
+          },
+        ]
 
   return (
     <div className="salary-module">
@@ -501,6 +546,43 @@ export function SalaryPage() {
             Reset Filters
           </button>
         )}
+      </div>
+
+      {/* Graphical Salary & Attendance Overview */}
+      <div className="salary-charts-grid">
+        <SalaryDonutChart
+          title="Office Staff Attendance"
+          subtitle={`Present, Half Day, Absent & Overtime (${month})`}
+          items={attendanceDonutItems}
+          centerLabel="DAYS"
+          emptyText="Import TeamOffice Excel to view Office Staff attendance breakdown."
+        />
+        <SalaryDonutChart
+          title="Office Staff vs Labour Cost"
+          subtitle={`Workforce payout split (${month})`}
+          items={categorySplitItems}
+          unit="INR"
+          centerLabel="TOTAL"
+          emptyText="No salary or wage records for this month yet."
+        />
+        <SalaryOverviewBarChart
+          title="Salary Overview (Payable vs Paid vs Pending)"
+          subtitle="Employee-wise & overall payment comparison"
+          data={salaryOverviewData}
+          xKey="label"
+          series={[
+            { key: 'payable_inr', label: 'Payable', color: '#3978F6' },
+            { key: 'paid_inr', label: 'Paid', color: '#10B981' },
+            { key: 'pending_inr', label: 'Pending', color: '#F59E0B' },
+          ]}
+        />
+        <LabourStackedBarChart
+          title="Labour Payment Overview (Earned = Paid + Pending)"
+          subtitle="Stacked comparison per labourer"
+          data={labourStacked}
+        />
+        <WorkingHoursProgressCard items={empHours} />
+        <GraphicalAttendanceCalendar month={month} days={calendarDays} />
       </div>
 
       {/* 5 Required Tabs */}
@@ -1159,38 +1241,31 @@ export function SalaryPage() {
                 </button>
               </div>
             </div>
-            <div className="salary-card-body">
-              <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px', color: '#BFDBFE' }}>
-                Daily Labour Wages Earned vs Paid ({month})
-              </div>
-              {trendData.length === 0 ? (
-                <div style={{ color: '#94A3B8', padding: '16px 0' }}>
-                  No daily labour wage data recorded for {month}.
-                </div>
-              ) : (
-                <>
-                  <div className="salary-chart-bars">
-                    {trendData.map((d) => {
-                      const earnedH = Math.max(4, Math.round((Number(d.labour_earned) / maxTrendVal) * 124))
-                      const paidH = Math.max(4, Math.round((Number(d.labour_paid) / maxTrendVal) * 124))
-                      return (
-                        <div key={d.date} className="salary-chart-col" title={`${d.date}: Earned ${formatInr(d.labour_earned)}, Paid ${formatInr(d.labour_paid)}`}>
-                          <div className="salary-chart-pair">
-                            <div className="salary-bar earned" style={{ height: `${earnedH}px` }} />
-                            <div className="salary-bar paid" style={{ height: `${paidH}px` }} />
-                          </div>
-                          <div className="salary-chart-label">{d.date.slice(5)}</div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                  <div style={{ display: 'flex', gap: '16px', marginTop: '10px', fontSize: '12px', color: '#CBD5E1' }}>
-                    <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#3B82F6', borderRadius: 2, marginRight: 6 }} />Earned Wages</span>
-                    <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#10B981', borderRadius: 2, marginRight: 6 }} />Paid Amount</span>
-                  </div>
-                </>
-              )}
-            </div>
+          </div>
+
+          <div className="salary-charts-grid">
+            <MonthlyTrendLineChart
+              title="6-Month Salary &amp; Wage Performance"
+              subtitle="Office Staff Salary vs Labour Wages vs Total Paid"
+              data={monthlyTrends}
+              xKey="label"
+              series={[
+                { key: 'office_payable_inr', label: 'Office Salary', color: '#3978F6' },
+                { key: 'labour_wages_inr', label: 'Labour Wages', color: '#10B981' },
+                { key: 'total_paid_inr', label: 'Total Paid', color: '#38BDF8' },
+              ]}
+            />
+            <MonthlyTrendLineChart
+              title={`Daily Labour Hajeri Trend (${month})`}
+              subtitle="Daily wages earned vs payments made"
+              data={trendData.map((d) => ({ ...d, shortDate: d.date.slice(5) }))}
+              xKey="shortDate"
+              series={[
+                { key: 'labour_earned', label: 'Earned Wages', color: '#60A5FA' },
+                { key: 'labour_paid', label: 'Paid Amount', color: '#10B981' },
+              ]}
+              emptyText={`No daily labour hajeri recorded for ${month}.`}
+            />
           </div>
         </div>
       )}

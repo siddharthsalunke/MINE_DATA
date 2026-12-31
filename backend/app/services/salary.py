@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import io
 import re
 from collections import defaultdict
@@ -603,6 +604,109 @@ def build_salary_dashboard(
         for k, v in sorted(daily_trend.items())
     ]
 
+    # Office Staff attendance breakdown for Donut Chart
+    att_present = sum(i["present_days"] for i in office_stmt["items"])
+    att_half = sum(i["half_days"] for i in office_stmt["items"])
+    att_absent = sum(i["absent_days"] for i in office_stmt["items"])
+    att_late = sum(i["late_arrivals_count"] for i in office_stmt["items"])
+    att_overtime_days = sum(
+        1 for r in office_attendance
+        if r.get("date", "").startswith(month) and _safe_float(r.get("overtime_hours")) > 0
+    )
+
+    # Employee-wise 8-hour working progress & salary comparison
+    employee_working_hours = []
+    office_salary_comparison = []
+    for i in office_stmt["items"]:
+        active_days = max(1, i["present_days"] + i["half_days"]) if (i["present_days"] + i["half_days"]) > 0 else 0
+        avg_daily = round(i["total_worked_hours"] / active_days, 2) if active_days > 0 else 0.0
+        employee_working_hours.append({
+            "employee_id": i["employee_id"],
+            "emp_code": i["emp_code"],
+            "employee_name": i["employee_name"],
+            "avg_daily_hours": avg_daily,
+            "standard_hours": i["standard_daily_hours"],
+            "total_worked_hours": i["total_worked_hours"],
+            "overtime_hours": i["overtime_hours"],
+            "short_hours": i["short_hours"],
+            "active_days": active_days,
+        })
+        office_salary_comparison.append({
+            "employee_id": i["employee_id"],
+            "employee_name": i["employee_name"],
+            "payable_inr": i["total_payable_inr"],
+            "paid_inr": i["total_paid_inr"],
+            "pending_inr": i["pending_inr"],
+        })
+
+    # Labour stacked payment overview
+    labour_payment_stacked = [
+        {
+            "employee_id": i["employee_id"],
+            "labour_name": i["labour_name"],
+            "earned_inr": i["total_earned_inr"],
+            "paid_inr": i["total_paid_inr"],
+            "pending_inr": max(0.0, i["pending_inr"]),
+            "working_days": i["total_working_days"],
+        }
+        for i in labour_stmt["items"]
+    ]
+
+    # Graphical Attendance Calendar for the selected month
+    attendance_calendar: list[dict[str, Any]] = []
+    try:
+        year_num, month_num = map(int, month.split("-"))
+        days_in_month = calendar.monthrange(year_num, month_num)[1]
+    except Exception:
+        year_num, month_num, days_in_month = 2026, 12, 31
+
+    office_by_day: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in office_attendance:
+        dt = r.get("date", "")
+        if dt.startswith(month):
+            office_by_day[dt].append(r)
+
+    labour_by_day: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in labour_hajeri:
+        dt = r.get("date", "")
+        if dt.startswith(month):
+            labour_by_day[dt].append(r)
+
+    for day in range(1, days_in_month + 1):
+        dt_str = f"{year_num:04d}-{month_num:02d}-{day:02d}"
+        o_rows = office_by_day.get(dt_str, [])
+        l_rows = labour_by_day.get(dt_str, [])
+        attendance_calendar.append({
+            "date": dt_str,
+            "day": day,
+            "office_present": sum(1 for r in o_rows if r.get("status") in {"present", "corrected"}),
+            "office_half": sum(1 for r in o_rows if r.get("status") == "half_day"),
+            "office_absent": sum(1 for r in o_rows if r.get("status") == "absent"),
+            "office_overtime": sum(1 for r in o_rows if _safe_float(r.get("overtime_hours")) > 0),
+            "labour_full": sum(1 for r in l_rows if r.get("attendance_type") == "full_day"),
+            "labour_half": sum(1 for r in l_rows if r.get("attendance_type") == "half_day"),
+            "labour_absent": sum(1 for r in l_rows if r.get("attendance_type") == "absent"),
+        })
+
+    # 6-month trend for Office Staff Salary vs Labour Wages
+    monthly_trends: list[dict[str, Any]] = []
+    for offset in range(5, -1, -1):
+        m_total = (year_num * 12 + (month_num - 1)) - offset
+        ty, tm = divmod(m_total, 12)
+        tm += 1
+        m_str = f"{ty:04d}-{tm:02d}"
+        m_office = build_office_salary_statement(employees, office_attendance, office_payments, m_str)
+        m_labour = build_labour_summary(employees, labour_hajeri, labour_payments, month=m_str)
+        monthly_trends.append({
+            "month": m_str,
+            "label": datetime(ty, tm, 1).strftime("%b %y"),
+            "office_payable_inr": m_office["totals"]["total_payable_inr"],
+            "labour_wages_inr": m_labour["totals"]["total_earned_inr"],
+            "total_paid_inr": round(
+                m_office["totals"]["total_paid_inr"] + m_labour["totals"]["total_paid_inr"], 2
+            ),
+        })
+
     return {
         "month": month,
         "kpis": {
@@ -616,4 +720,16 @@ def build_salary_dashboard(
         "office_summary": office_stmt["totals"],
         "labour_summary": labour_stmt["totals"],
         "daily_labour_trend": trend_series,
+        "office_attendance_breakdown": {
+            "present_days": att_present,
+            "half_days": att_half,
+            "absent_days": att_absent,
+            "late_days": att_late,
+            "overtime_days": att_overtime_days,
+        },
+        "employee_working_hours": employee_working_hours,
+        "office_salary_comparison": office_salary_comparison,
+        "labour_payment_stacked": labour_payment_stacked,
+        "attendance_calendar": attendance_calendar,
+        "monthly_trends": monthly_trends,
     }
