@@ -214,7 +214,11 @@ export default function App() {
   if (!authChecked) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="card card-body">Verifying session...</div>
+        <div className="card card-body" style={{ textAlign: 'center' }}>
+          <video src="./assets/moving_truck.mp4" autoPlay loop muted playsInline aria-hidden="true"
+            style={{ width: 200, height: 200, display: 'block', margin: '0 auto', mixBlendMode: 'multiply' }} />
+          <div>Verifying session...</div>
+        </div>
       </div>
     )
   }
