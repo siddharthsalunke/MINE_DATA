@@ -24,6 +24,7 @@ import {
 import { api, getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client'
 import brandLogo from './assets/o2bizz-mine-data-logo.png'
 import { SidebarMountainGraphic } from './components/IndustrialGraphics'
+import { EntranceLoader } from './components/EntranceLoader'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { MasterDataModal } from './components/MasterDataModal'
 import { AuditTrailPage } from './pages/AuditTrailPage'
@@ -83,6 +84,11 @@ const PAGE_DESCRIPTIONS = {
 export default function App() {
   const [user, setUser] = useState(null)
   const [authChecked, setAuthChecked] = useState(() => !getAuthToken())
+  const [initialDataReady, setInitialDataReady] = useState(() => !getAuthToken())
+  const [minSplashDone, setMinSplashDone] = useState(false)
+  const [entranceProgress, setEntranceProgress] = useState(14)
+  const [entranceExiting, setEntranceExiting] = useState(false)
+  const [showEntrance, setShowEntrance] = useState(true)
   const [activeKey, setActiveKey] = useState('dashboard')
   const [navState, setNavState] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -127,6 +133,7 @@ export default function App() {
         if (active) {
           setAuthToken('')
           setUser(null)
+          setInitialDataReady(true)
         }
       })
       .finally(() => {
@@ -196,10 +203,47 @@ export default function App() {
       .catch(() => {
         if (active) setBackendOnline(false)
       })
+      .finally(() => {
+        if (active) setInitialDataReady(true)
+      })
     return () => {
       active = false
     }
   }, [user])
+
+  useEffect(() => {
+    const minTimer = window.setTimeout(() => setMinSplashDone(true), 1350)
+    const safetyTimer = window.setTimeout(() => {
+      setMinSplashDone(true)
+      setInitialDataReady(true)
+      setAuthChecked(true)
+    }, 5000)
+
+    const progressTimer = window.setInterval(() => {
+      setEntranceProgress((prev) => {
+        if (prev >= 88) return prev
+        return Math.min(88, prev + (prev < 55 ? 11 : 5))
+      })
+    }, 160)
+
+    return () => {
+      window.clearTimeout(minTimer)
+      window.clearTimeout(safetyTimer)
+      window.clearInterval(progressTimer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showEntrance) return undefined
+    if (!(authChecked && initialDataReady && minSplashDone)) return undefined
+
+    const exitTimer = window.setTimeout(() => setEntranceExiting(true), 200)
+    const hideTimer = window.setTimeout(() => setShowEntrance(false), 580)
+    return () => {
+      window.clearTimeout(exitTimer)
+      window.clearTimeout(hideTimer)
+    }
+  }, [authChecked, initialDataReady, minSplashDone, showEntrance])
 
   async function handleQuickBackup() {
     try {
@@ -211,29 +255,15 @@ export default function App() {
     }
   }
 
-  if (!authChecked) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="card card-body" style={{ textAlign: 'center' }}>
-          <video src="./assets/moving_truck.mp4" autoPlay loop muted playsInline aria-hidden="true"
-            style={{ width: 200, height: 200, display: 'block', margin: '0 auto', mixBlendMode: 'multiply' }} />
-          <div>Verifying session...</div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return <LoginPage onAuthenticated={(loggedInUser) => setUser(loggedInUser)} />
-  }
-
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.adminOnly || user.role === 'admin'
-  )
+  const visibleNavItems = user
+    ? NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'admin')
+    : []
   const currentNav = visibleNavItems.find((n) => n.key === activeKey) || visibleNavItems[0]
   const sections = ['Overview', 'Site Operations', 'Expenses', 'Data & Analytics', 'Administration']
 
-  return (
+  const mainView = !authChecked ? null : !user ? (
+    <LoginPage onAuthenticated={(loggedInUser) => setUser(loggedInUser)} />
+  ) : (
     <div className="app-shell">
       <div
         className={`sidebar-backdrop ${menuOpen ? 'open' : ''}`}
@@ -453,8 +483,20 @@ export default function App() {
       <ChangePasswordModal
         open={pwdOpen}
         onClose={() => setPwdOpen(false)}
-        username={user.username}
+        username={user?.username}
       />
     </div>
+  )
+
+  const displayedProgress =
+    authChecked && initialDataReady && minSplashDone ? 100 : entranceProgress
+
+  return (
+    <>
+      {mainView}
+      {showEntrance && (
+        <EntranceLoader progress={displayedProgress} exiting={entranceExiting} />
+      )}
+    </>
   )
 }
