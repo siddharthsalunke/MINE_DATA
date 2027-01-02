@@ -1,0 +1,44 @@
+.md-login{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:#030a1c}
+.md-login::before{content:"";position:absolute;inset:-60px;filter:blur(28px);background:linear-gradient(180deg,#030a1c 8%,transparent 45%,#030a1ccc),repeating-linear-gradient(90deg,#0b2a6b 0 60px,#1677e8 60px 110px,#0a1e4d 110px 150px,#b3243f 150px 178px,#0b2a6b 178px 240px);animation:md-drift 14s ease-in-out infinite alternate}
+.md-login .md-card{position:relative;width:100%;max-width:400px;padding:30px 28px;overflow:hidden;border-radius:20px;background:linear-gradient(160deg,#0b3a7ab3,#061634d9);backdrop-filter:blur(18px) saturate(1.3);border:1px solid #4ea1ff66;box-shadow:0 0 40px #1677e84d,0 30px 70px #0009,inset 0 1px #ffffff1f;color:#fff}
+.md-brand{background:#fff;border-radius:12px;padding:2px}
+.md-logo{display:block;width:250px;max-width:100%;height:124px;margin:auto;object-fit:cover}
+.md-login h1{margin:20px 0 4px;font:700 22px "Plus Jakarta Sans",Inter,sans-serif;color:#fff}
+.md-sub{margin:0 0 20px;font-size:13px;color:#a9c3ea}
+.md-form{display:flex;flex-direction:column;gap:14px}
+.md-login .field{max-width:none;min-width:0;flex:none;gap:7px}
+.md-login .field label{color:#c9dbf7}
+.md-login .field input{width:100%;height:46px;padding:0 14px;font:16px Inter,sans-serif;color:#fff;background:#020b1fb3;border:1px solid #4ea1ff40;border-radius:10px;outline:0;transition:border-color .2s,box-shadow .2s}
+.md-login .field input:focus{border-color:#4ea1ff;box-shadow:0 0 0 3px #4ea1ff40}
+.md-login .field input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 40px #081a3d inset}
+.md-pass{position:relative}
+.md-login .md-pass input{padding-right:68px;letter-spacing:.08em}
+.md-eye{position:absolute;right:6px;top:7px;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:#8fc4ff;font:600 13px Inter,sans-serif;cursor:pointer}
+.md-string{position:absolute;left:0;bottom:-10px;width:100%;height:32px;overflow:visible;pointer-events:none;fill:none;stroke:#4ea1ff;stroke-width:2;stroke-linecap:round;opacity:0;transition:opacity .2s,stroke .25s}
+.md-pass-wrap[data-state] .md-string{opacity:1}
+.md-pass-wrap[data-state=""] .md-string{opacity:0}
+.md-pass-wrap[data-state=weak] .md-string,.md-pass-wrap[data-state=bad] .md-string{stroke:#ff5a6e;filter:drop-shadow(0 0 5px #ff5a6e)}
+.md-pass-wrap[data-state=ok] .md-string{stroke:#3dff7a;filter:drop-shadow(0 0 5px #3dff7a)}
+.md-hint{min-height:18px;margin-top:12px;font-size:12.5px;color:#a9c3ea}
+.md-pass-wrap[data-state=bad] .md-hint{color:#ff7b8b}
+.md-pass-wrap[data-state=ok] .md-hint{color:#6dff9d}
+.md-login .md-submit{height:48px;border:0;border-radius:10px;background:#c6f91f;color:#0a1600;font-size:15px;font-weight:700;box-shadow:0 0 18px #c6f91f4d;transition:transform .15s,box-shadow .2s}
+.md-login .md-submit:hover:not(:disabled){background:#d4ff45;transform:translateY(-2px);box-shadow:0 0 30px #c6f91f99}
+.md-login .md-submit:active:not(:disabled){transform:scale(.98)}
+.md-login button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.md-status{font-size:12px;color:#8aa6d1;text-align:center}
+.md-done{position:absolute;left:50%;top:38%;width:96px;height:96px;margin:-48px;opacity:0;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.md-done circle{stroke:#3dff7a;stroke-width:4;stroke-dasharray:277;stroke-dashoffset:277}
+.md-done path{stroke:#fff;stroke-width:7;stroke-dasharray:70;stroke-dashoffset:70}
+.md-card.is-ok .md-brand,.md-card.is-ok h1,.md-card.is-ok .md-sub,.md-card.is-ok .md-status,.md-card.is-ok .field,.md-card.is-ok .md-alert{opacity:0;transition:opacity .4s}
+.md-card.is-ok .md-done{opacity:1;filter:drop-shadow(0 0 10px #3dff7a99)}
+.md-card.is-ok .md-done circle{animation:md-draw .6s .45s ease-out forwards}
+.md-card.is-ok .md-done path{animation:md-draw .35s 1.25s ease-out forwards}
+.md-card.is-ok .md-submit{opacity:1;font-size:0}
+.md-card.is-ok .md-submit::after{content:attr(data-done);font-size:15px}
+.md-dot{position:fixed;z-index:1000;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;pointer-events:none}
+@keyframes md-draw{to{stroke-dashoffset:0}}
+@keyframes md-drift{to{transform:translateX(40px)}}
+@media(max-width:480px){.md-login{padding:14px}.md-login .md-card{padding:22px 18px}}
+@media(prefers-reduced-motion:reduce){.md-login *,.md-login::before{animation-duration:1ms!important;animation-delay:0s!important;transition:none!important}}
+.md-form:has([data-state=bad]) .md-alert{display:none}

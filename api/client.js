@@ -6,17 +6,20 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const TOKEN_KEY = 'mine_data_auth_token'
 
+// Remove the token saved by earlier versions, which outlived the tab.
+localStorage.removeItem(TOKEN_KEY)
+
 let unauthorizedHandler = null
 
 export function getAuthToken() {
-  return localStorage.getItem(TOKEN_KEY) || ''
+  return sessionStorage.getItem(TOKEN_KEY) || ''
 }
 
 export function setAuthToken(token) {
   if (token) {
-    localStorage.setItem(TOKEN_KEY, token)
+    sessionStorage.setItem(TOKEN_KEY, token)
   } else {
-    localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
   }
 }
 

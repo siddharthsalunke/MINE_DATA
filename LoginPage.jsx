@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Lock, ShieldCheck, UserPlus } from 'lucide-react'
+import { Lock, UserPlus } from 'lucide-react'
 import { api, setAuthToken } from '../api/client'
 import brandLogo from '../assets/o2bizz-mine-data-logo.png'
 import { AlertBanner } from '../components/AlertBanner'
+import './loginFx'
+import './LoginPage.css'
 
 export function LoginPage({ onAuthenticated }) {
   const [needsSetup, setNeedsSetup] = useState(null)
@@ -54,64 +56,40 @@ export function LoginPage({ onAuthenticated }) {
             password: form.password,
           })
       setAuthToken(res.access_token)
+      await window.mdLoginFx?.success()
       onAuthenticated(res.user)
     } catch (err) {
       setError(err.message)
+      window.mdLoginFx?.reject(err.message)
+      if (!needsSetup && /invalid|incorrect|credential|password/i.test(err.message)) {
+        setForm((f) => ({ ...f, password: '' }))
+      }
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        background: 'linear-gradient(135deg, #F4F7FF 0%, #EAF1FF 55%, #DCE8FF 100%)',
-      }}
-    >
-      <div className="card" style={{ width: '100%', maxWidth: '440px', overflow: 'hidden' }}>
-        <div
-          style={{
-            background: 'linear-gradient(180deg, #FFFFFF 0%, #F4F7FF 100%)',
-            color: 'var(--text-primary)',
-            padding: '24px 24px 18px',
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid var(--border)',
-              borderRadius: '12px',
-              padding: '10px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(23, 43, 77, 0.04)',
-            }}
-          >
-            <img
-              src={brandLogo}
-              alt="O2BIZZ Mine Data"
-              style={{ width: '100%', maxHeight: '92px', objectFit: 'contain', display: 'block' }}
-            />
-          </div>
-          <div className="brand-subtitle" style={{ marginTop: '12px', color: 'var(--text-secondary)', textAlign: 'center', fontSize: '12.5px' }}>
-            {needsSetup
-              ? 'First-Time Setup: Create Administrator Account'
-              : 'Staff Sign In — Quarry & Crusher Management'}
-          </div>
+    <div className="md-login">
+      <div className="md-card">
+        <div className="md-brand">
+          <img src={brandLogo} alt="O2BIZZ Mine Data" className="md-logo" />
         </div>
-
-        <form className="card-body" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {error && <AlertBanner type="error" message={error} onClose={() => setError('')} />}
+        <h1>{needsSetup ? 'Create administrator account' : 'Sign in to Mine Data'}</h1>
+        <p className="md-sub">Quarry &amp; Crusher Management System</p>
+        <svg className="md-done" viewBox="0 0 96 96" aria-hidden="true">
+          <circle cx="48" cy="48" r="44" />
+          <path d="M28 50l14 14 27-30" />
+        </svg>
+        <form className="md-form" onSubmit={handleSubmit}>
+          {error && (
+            <div className="md-alert">
+              <AlertBanner type="error" message={error} onClose={() => setError('')} />
+            </div>
+          )}
 
           {needsSetup === null ? (
-            <div className="empty-state">Connecting to local server...</div>
+            <div className="empty-state">Connecting to server...</div>
           ) : (
             <>
               {needsSetup && (
@@ -147,6 +125,8 @@ export function LoginPage({ onAuthenticated }) {
 
               <div className="field">
                 <label>Password *</label>
+                <div className="md-pass-wrap">
+                <div className="md-pass">
                 <input
                   type="password"
                   required
@@ -156,6 +136,25 @@ export function LoginPage({ onAuthenticated }) {
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
+                  <button
+                    type="button"
+                    className="md-eye"
+                    aria-label="Show or hide password"
+                    onClick={(e) => {
+                      const input = e.currentTarget.previousSibling
+                      const hidden = input.type === 'password'
+                      input.type = hidden ? 'text' : 'password'
+                      e.currentTarget.textContent = hidden ? 'Hide' : 'Show'
+                    }}
+                  >
+                    Show
+                  </button>
+                  <svg className="md-string" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M2 20 Q150 20 298 20" />
+                  </svg>
+                </div>
+                <div className="md-hint" role="status" />
+                </div>
               </div>
 
               {needsSetup && (
@@ -172,7 +171,7 @@ export function LoginPage({ onAuthenticated }) {
                 </div>
               )}
 
-              <button type="submit" className="btn btn-primary" disabled={busy || serverOnline === false}>
+              <button type="submit" className="btn md-submit" disabled={busy || serverOnline === false}>
                 {needsSetup ? <UserPlus size={16} /> : <Lock size={16} />}
                 {busy
                   ? 'Please wait...'
@@ -181,24 +180,9 @@ export function LoginPage({ onAuthenticated }) {
                     : 'Sign In'}
               </button>
 
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '12px',
-                  color: 'var(--text-muted)',
-                  paddingTop: '6px',
-                  borderTop: '1px solid var(--border)',
-                }}
-              >
-                <span>
-                  <span className={`status-dot ${serverOnline ? 'online' : 'offline'}`} />
-                  {serverOnline ? 'Local Server Online' : 'Server Offline (Port 8000)'}
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <ShieldCheck size={13} /> Local Auth
-                </span>
+              <div className="md-status">
+                <span className={`status-dot ${serverOnline ? 'online' : 'offline'}`} />
+                {serverOnline ? 'Server online' : 'Server offline. Check your internet.'}
               </div>
             </>
           )}
