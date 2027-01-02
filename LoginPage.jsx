@@ -77,10 +77,7 @@ export function LoginPage({ onAuthenticated }) {
         </div>
         <h1>{needsSetup ? 'Create administrator account' : 'Sign in to Mine Data'}</h1>
         <p className="md-sub">Quarry &amp; Crusher Management System</p>
-        <svg className="md-done" viewBox="0 0 96 96" aria-hidden="true">
-          <circle cx="48" cy="48" r="44" />
-          <path d="M28 50l14 14 27-30" />
-        </svg>
+        <span className="md-done" aria-hidden="true" />
         <form className="md-form" onSubmit={handleSubmit}>
           {error && (
             <div className="md-alert">
@@ -149,9 +146,7 @@ export function LoginPage({ onAuthenticated }) {
                   >
                     Show
                   </button>
-                  <svg className="md-string" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M2 20 Q150 20 298 20" />
-                  </svg>
+                  <span className="md-dots" aria-hidden="true" />
                 </div>
                 <div className="md-hint" role="status" />
                 </div>
